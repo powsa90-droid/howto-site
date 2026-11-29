@@ -78,6 +78,10 @@ td.t a:hover{color:var(--brand)}
 .kw li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f3f1f8;font-size:13.5px}
 .kw{list-style:none;margin:0;padding:0}
 .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:13px}
+.sq{columns:2;column-gap:28px}.sq li{break-inside:avoid}.sq li span{display:flex;gap:6px;align-items:center}
+.nores{display:inline-block;font-size:11px;font-weight:700;color:#d14;background:#ffe9ee;border-radius:6px;padding:1px 6px}
+.sq a{color:inherit}.sq a:hover{text-decoration:underline}
+@media (max-width:700px){.sq{columns:1}}
 .notice{background:#fff7e0;border:1px solid #f5dc9a;color:#8a5b00;border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13.5px;display:none}
 @media (max-width:860px){
  .summary{grid-template-columns:repeat(3,1fr)}.summary .sep{display:none}
@@ -143,6 +147,9 @@ td.t a:hover{color:var(--brand)}
 <section class="card box-card"><h3>유입 키워드</h3><ul class="kw" id="keywords"></ul>
 <p class="range-note">구글은 검색어를 넘겨주지 않아 대부분 네이버·다음·빙 검색어만 보입니다. 구글 검색어는 서치콘솔에서 확인할 수 있습니다.</p></section>
 </div>
+<section class="card box-card" style="margin-top:20px"><h3>사이트 내 검색어</h3>
+<p class="range-note" style="margin-top:0">방문자가 생활노트 검색창에 직접 입력한 검색어입니다. <b class="nores">결과 없음</b> 표시된 검색어는 아직 글이 없는 주제라서 새 글 후보로 보시면 됩니다.</p>
+<ul class="kw sq" id="searches"></ul></section>
 </main>
 
 <script>
@@ -159,7 +166,7 @@ var WD='일월화수목금토';
 function dLabel(d){var t=new Date(d+'T00:00:00Z');return d.replace(/-/g,'.')+' '+WD[t.getUTCDay()]}
 function addDays(d,n){var t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
 
-fetch('/search.json').then(function(r){return r.json()}).then(function(l){l.forEach(function(p){TITLES[p.u]={t:p.t,d:p.dt}});if(S.data)renderPages(S.data)}).catch(function(){});
+fetch('/search.json').then(function(r){return r.json()}).then(function(l){(l.posts||l).forEach(function(p){TITLES[p.u]={t:p.t,d:p.dt}});if(S.data)renderPages(S.data)}).catch(function(){});
 
 function load(){
   var q='unit='+S.unit+(S.end?'&end='+S.end:'')+(S.from?'&from='+S.from+'&to='+S.to:'');
@@ -175,7 +182,7 @@ function render(d){
   $('s-tv').textContent=fmt(s.todayViews);$('s-yv').textContent=fmt(s.ydayViews);$('s-av').textContent=fmt(s.totalViews);
   $('s-tu').textContent=fmt(s.todayVisitors);$('s-yu').textContent=fmt(s.ydayVisitors);$('s-au').textContent=fmt(s.totalVisitors);
   var now=new Date();$('asof').textContent=d.today+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' 기준';
-  renderChart(d);renderRefs(d);renderPages(d);renderKeywords(d);
+  renderChart(d);renderRefs(d);renderPages(d);renderKeywords(d);renderSearches(d);
 }
 function renderChart(d){
   var c=$('chart');[].slice.call(c.querySelectorAll('.col')).forEach(function(e){e.remove()});
@@ -209,6 +216,10 @@ function renderPages(d){
     var info=TITLES[p.p], title=info?info.t:(NAMES[p.p]||p.p);
     return '<tr><td class="t"><span class="rk">'+(i+1)+'</span><a href="'+esc(p.p)+'" target="_blank" title="'+esc(title)+'">'+esc(title)+'</a></td><td>'+fmt(p.c)+'</td><td>'+(info?esc(info.d):'-')+'</td></tr>'});
   $('pages').innerHTML=rows.join('')||'<tr><td colspan="3" class="empty">이 기간의 조회 기록이 없습니다.</td></tr>';
+}
+function renderSearches(d){
+  var l=d.searches||[];
+  $('searches').innerHTML=l.map(function(s){return '<li><span><a href="/search/?q='+encodeURIComponent(s.q)+'" target="_blank">'+esc(s.q)+'</a>'+(s.n?'<small style="color:var(--muted)">글 '+s.n+'개</small>':'<b class="nores">결과 없음</b>')+'</span><b>'+fmt(s.c)+'</b></li>'}).join('')||'<li class="empty" style="display:block;columns:auto">이 기간의 사이트 내 검색 기록이 없습니다.</li>';
 }
 function renderKeywords(d){
   $('keywords').innerHTML=d.keywords.map(function(k){return '<li><span>'+esc(k.k)+'</span><b>'+fmt(k.c)+'</b></li>'}).join('')||'<li class="empty" style="display:block">이 기간의 유입 키워드가 없습니다.</li>';

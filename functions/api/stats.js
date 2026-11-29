@@ -47,7 +47,7 @@ export async function onRequestGet({ request, env }) {
   const to = DAY_RE.test(q.get("to") || "") ? q.get("to") : ps[ps.length - 1].to;
   const yday = addDays(today, -1);
 
-  const [sumDay, total, series, refs, devices, pages, keywords, others] = await db.batch([
+  const [sumDay, total, series, refs, devices, pages, keywords, others, searches] = await db.batch([
     db.prepare("SELECT day, COUNT(*) v, COUNT(DISTINCT vid) u FROM hits WHERE day IN (?, ?) GROUP BY day").bind(today, yday),
     db.prepare("SELECT (SELECT COUNT(*) FROM hits) v, (SELECT COUNT(*) FROM (SELECT DISTINCT day, vid FROM hits)) u"),
     db.prepare("SELECT day, COUNT(*) v, COUNT(DISTINCT vid) u FROM hits WHERE day BETWEEN ? AND ? GROUP BY day").bind(ps[0].from, ps[ps.length - 1].to),
@@ -56,6 +56,9 @@ export async function onRequestGet({ request, env }) {
     db.prepare("SELECT path p, COUNT(*) c FROM hits WHERE day BETWEEN ? AND ? GROUP BY p ORDER BY c DESC LIMIT 20").bind(from, to),
     db.prepare("SELECT keyword k, COUNT(*) c FROM hits WHERE keyword IS NOT NULL AND keyword <> '' AND day BETWEEN ? AND ? GROUP BY k ORDER BY c DESC LIMIT 30").bind(from, to),
     db.prepare("SELECT ref_host h, COUNT(*) c FROM hits WHERE ref_name = '기타 유입' AND day BETWEEN ? AND ? GROUP BY h ORDER BY c DESC LIMIT 30").bind(from, to),
+    // 사이트 내 검색어: 검색 수, 마지막 검색 때 찾은 글 수(0 = 결과 없음)
+    db.prepare(`SELECT q, COUNT(*) c, (SELECT n FROM searches s2 WHERE s2.q = s.q ORDER BY ts DESC LIMIT 1) n
+      FROM searches s WHERE day BETWEEN ? AND ? GROUP BY q ORDER BY c DESC, MAX(ts) DESC LIMIT 40`).bind(from, to),
   ]);
 
   const byDay = Object.fromEntries((series.results || []).map(r => [r.day, r]));
@@ -81,5 +84,6 @@ export async function onRequestGet({ request, env }) {
     pages: pages.results || [],
     keywords: keywords.results || [],
     others: others.results || [],
+    searches: searches.results || [],
   });
 }

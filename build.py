@@ -28,6 +28,7 @@ data/config.json + data/posts/*.json  ->  site/ (정적 HTML 전체)
 }
 H2 이전이 서론으로 계산된다. 기준: 전체 1,700자 / 서론 500자(띄어쓰기 제외), 서론 키워드 4회.
 """
+from urllib.parse import quote
 import csv, glob, hashlib, html, json, os, re, shutil
 from datetime import datetime, timezone, timedelta
 
@@ -49,6 +50,8 @@ esc = lambda s: html.escape(str(s or ""), quote=True)
 POSTS = []          # load_posts() 후 채움 (사이드바·티커에서 사용)
 ACTIVE = {}         # 글이 1개 이상 있는 카테고리만 (메뉴·사이드바·사이트맵에 노출)
 BUILD_V = datetime.now(KST).strftime("%Y%m%d%H%M")
+_sjs = os.path.join(SITE, "assets", "search.js")
+SEARCH_V = hashlib.md5(open(_sjs, "rb").read()).hexdigest()[:8] if os.path.exists(_sjs) else BUILD_V
 
 
 def inline(s):
@@ -142,11 +145,16 @@ def head(title, desc, canonical, og_image=None, og_type="website", jsonld=None, 
 <a class="logo" href="/"><span class="logo-mark">생</span>{esc(NAME)}</a>
 <nav class="nav" id="nav">{nav}</nav>
 <div class="tools">
-<a class="icon-btn" href="/search/" aria-label="검색">{ICON_SEARCH}</a>
+<a class="icon-btn" id="searchBtn" href="/search/" aria-label="검색 (단축키 /)">{ICON_SEARCH}</a>
 <button class="theme-btn" id="themeBtn" type="button" aria-label="다크 모드 전환">{ICON_SUN}{ICON_MOON}<span class="knob"></span></button>
 <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="메뉴">{ICON_MENU}</button>
 </div>
 </div></header>
+<div class="sx" id="sx" hidden><div class="sx-back" data-close></div>
+<div class="sx-panel" role="dialog" aria-label="사이트 검색"><div class="wrap">
+<div class="sx-head"><form class="side-search big ac ac-inline" action="/search/" method="get" role="search"><input name="q" type="search" placeholder="어떤 방법을 찾으세요? 예: 전입신고, 확정일자" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
+<button class="sx-close" type="button" data-close aria-label="검색창 닫기">×</button></div>
+</div></div></div>
 {ticker_html}
 <main class="wrap main">
 """
@@ -173,6 +181,7 @@ var m=document.getElementById('menuBtn');if(m)m.onclick=function(){{document.get
 try{{var hit=JSON.stringify({{p:location.pathname,r:document.referrer}});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/hit',hit)))fetch('/api/hit',{{method:'POST',body:hit,keepalive:true}});}}catch(e){{}}
 }})();
 </script>
+<script src="/assets/search.js?v={SEARCH_V}" defer></script>
 </body></html>
 """
 
@@ -197,7 +206,7 @@ def sidebar(recent_list=True):
 <a class="btn" href="/contact/">문의하기</a>
 </section>
 <section class="widget"><h3>{SPARK}검색</h3>
-<form class="side-search" action="/search/" method="get"><input name="q" type="search" placeholder="찾는 방법을 입력하세요" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
+<form class="side-search ac" action="/search/" method="get" role="search"><input name="q" type="search" placeholder="찾는 방법을 입력하세요" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
 </section>
 {f'<section class="widget"><h3>{SPARK}최근 글</h3><ul class="recent">{recent}</ul></section>' if recent and recent_list else ''}
 {f'<section class="widget"><h3>{SPARK}카테고리</h3><ul class="cat-list">{cats}</ul></section>' if cats else ''}
@@ -398,7 +407,13 @@ def post_page(p, posts):
 def home_page(posts):
     latest = posts[:20]
     cards = "".join(card(p) for p in latest) or '<p class="empty box">곧 첫 글이 올라옵니다. 조금만 기다려 주세요!</p>'
+    pop = "".join(f'<a href="/search/?q={quote(k)}">{esc(k)}</a>' for k in popular_words(posts)[:8])
     write("index.html", head(NAME, cfg["description"], f"{DOMAIN}/") + f"""
+<section class="home-search box"><h1>{SPARK}어떤 방법을 찾고 계신가요?</h1>
+<p>글 {len(posts)}개 안에서 제목·본문·자주 묻는 질문까지 한 번에 찾아 드립니다.</p>
+<form class="side-search big ac" action="/search/" method="get" role="search"><input name="q" type="search" placeholder="예: 전입신고, 확정일자, 입주청소" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
+<div class="pop-chips" id="popChips">{('<span>많이 찾는 검색어</span>' + pop) if pop else ''}</div>
+</section>
 {hero(posts) if len(posts) >= 10 else ''}
 <div class="layout">
 <div class="content">
@@ -436,31 +451,74 @@ def static_page(slug, title, paragraphs):
           f'<div class="layout"><div class="content"><article class="post box page"><h1>{esc(title)}</h1><div class="post-body">{body}</div></article></div>{sidebar()}</div>' + foot())
 
 
+MD_LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+
+
+def plain(t):
+    return MD_LINK.sub(r"\1", t).replace("**", "").strip()
+
+
+def popular_words(posts):
+    """많이 찾는 검색어 기본값: config.popular_searches → 없으면 최신 글 키워드."""
+    out = list(cfg.get("popular_searches") or [])
+    for p in posts:
+        if p["kw"] not in out:
+            out.append(p["kw"])
+    return out[:10]
+
+
+def search_index(posts):
+    idx, words = [], {}
+    def add(w, wt):
+        w = re.sub(r"\s+", " ", str(w)).strip(" ?·,")
+        if 2 <= len(w) <= 30:
+            words[w] = max(words.get(w, 0), wt)
+    for p in posts:
+        heads, text = [], []
+        for item in p["body"]:
+            if item.startswith(("P:", "EM:")):
+                text.append(plain(item.split(":", 1)[1]))
+            elif item.startswith(("H2:", "H3:")):
+                heads.append(item[3:].strip())
+        faq = [f[0] for f in p.get("faq", [])]
+        tags = p.get("tags", [])
+        idx.append({"t": p["title"], "k": p["kw"], "d": p["desc"], "c": CATS[p["category"]], "u": f"/{p['slug']}/",
+                    "i": img_src(p, 1), "dt": kdate(p["date"]), "h": heads, "q": faq, "g": tags,
+                    "x": " ".join(text)[:3000]})
+        add(p["kw"], 10)
+        for t in tags:
+            add(t, 8)
+        for part in re.split(r"[,:]", p["title"]):
+            add(part, 6)
+        for h in heads:
+            add(h, 4)
+    for s_, n in ACTIVE.items():
+        add(n, 3)
+    alltext = " ".join(" ".join([i["t"], i["k"], i["d"], i["x"]] + i["h"]) for i in idx).replace(" ", "")
+    syn = [g for g in cfg.get("search_synonyms", []) if any(t.replace(" ", "") in alltext for t in g)]
+    for g in syn:
+        for t in g:
+            if t.replace(" ", "") in alltext:
+                add(t, 2)
+    return {"posts": idx, "words": sorted(([w, v] for w, v in words.items()), key=lambda x: -x[1]),
+            "syn": syn, "pop": popular_words(posts)}
+
+
 def search_page():
-    write("search/index.html", head(f"검색 | {NAME}", f"{NAME} 글 검색", f"{DOMAIN}/search/") + f"""
+    hd = head(f"검색 | {NAME}", f"{NAME} 글 검색", f"{DOMAIN}/search/")
+    hd = hd.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex,follow">', 1)
+    write("search/index.html", hd + f"""
 <div class="layout"><div class="content">
 <section class="box search-box"><h1>{SPARK}글 검색</h1>
-<form class="side-search big" action="/search/" method="get"><input id="q" name="q" type="search" placeholder="예: 이사 견적, 전입신고, 중고폰" aria-label="검색어" autofocus><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
-<p class="search-info" id="info"></p></section>
-<div class="cards" id="results"></div>
+<form class="side-search big ac" action="/search/" method="get" role="search"><input id="q" name="q" type="search" placeholder="예: 전입신고, 확정일자, 입주청소" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
+<p class="search-info" id="info">검색 중입니다…</p>
+<div class="sr-rel" id="rel"></div></section>
+<div class="chips sr-tabs" id="tabs"></div>
+<div class="sr-list" id="results"></div>
+<noscript><p class="box sr-none">검색은 자바스크립트가 켜져 있어야 동작합니다. <a href="/">최신 글 보기</a></p></noscript>
 </div>{sidebar()}</div>
-<script>
-(async function(){{
-var q=new URLSearchParams(location.search).get('q')||'';document.getElementById('q').value=q;
-var info=document.getElementById('info'),box=document.getElementById('results');
-if(!q.trim()){{info.textContent='찾고 싶은 방법을 입력해 보세요.';return;}}
-var list=[];try{{list=await fetch('/search.json').then(function(r){{return r.json()}})}}catch(e){{}}
-var words=q.toLowerCase().split(/\\s+/).filter(Boolean);
-var hit=list.filter(function(p){{var t=(p.t+' '+p.k+' '+p.d+' '+p.c).toLowerCase();return words.every(function(w){{return t.indexOf(w)>-1}})}});
-info.textContent='"'+q+'" 검색 결과 '+hit.length+'개';
-box.innerHTML=hit.map(function(p){{var e=function(s){{var d=document.createElement('div');d.textContent=s;return d.innerHTML}};
-return '<article class="card"><a class="card-img" href="'+p.u+'"><img src="'+p.i+'" alt="'+e(p.k)+'" loading="lazy"></a><div class="card-body"><span class="badge">'+e(p.c)+'</span><h3><a href="'+p.u+'">'+e(p.t)+'</a></h3><p>'+e(p.d)+'</p><div class="meta"><span>'+e(p.dt)+'</span></div></div></article>'}}).join('');
-}})();
-</script>
 """ + foot())
-    idx = [{"t": p["title"], "k": p["kw"], "d": p["desc"], "c": CATS[p["category"]], "u": f"/{p['slug']}/",
-            "i": img_src(p, 1), "dt": kdate(p["date"])} for p in POSTS]
-    write("search.json", json.dumps(idx, ensure_ascii=False))
+    write("search.json", json.dumps(search_index(POSTS), ensure_ascii=False))
 
 
 def static_pages():
