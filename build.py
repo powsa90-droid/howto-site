@@ -650,13 +650,18 @@ def main():
     for p in posts:
         s = post_page(p, posts)
         missing = [n for n in used_images(p) if not os.path.exists(os.path.join(SITE, img_src(p, n).split("?")[0].lstrip("/")))]
-        ok = s["total"] >= MIN_TOTAL and not missing
+        n_title = len(p["title"])
+        title_ok = 13 <= n_title <= 22                     # 제목 15~20자 내외
+        qh2 = sum(1 for x in p["body"] if x.startswith("H2:") and x.rstrip().endswith("?"))   # 질문형 소제목
+        ok = s["total"] >= MIN_TOTAL and not missing and title_ok
         warn = [] if s["intro"] >= MIN_INTRO else ["서론 짧음"]
+        if not title_ok: warn.append(f"제목 {n_title}자(13~22자)")
+        if qh2 < 3: warn.append(f"질문형 H2 {qh2}개(3개 이상)")
         if s["faq"] < 5: warn.append(f"FAQ {s['faq']}개(5개 이상 권장)")
         if s["links"] < 1: warn.append("본문 내부 링크 없음")
         if not p.get("checked"): warn.append("확인 날짜(checked) 없음")
         fails += (not ok)
-        print(f"{p['slug']} total {s['total']} intro {s['intro']} kw_in_intro {s['kw']} imgs {len(used_images(p))} faq {s['faq']} inlinks {s['links']}"
+        print(f"{p['slug']} total {s['total']} intro {s['intro']} title {n_title} qh2 {qh2} imgs {len(used_images(p))} faq {s['faq']} inlinks {s['links']}"
               + ("" if ok else "  FAIL") + (f"  이미지 없음 {missing}" if missing else "") + (f"  ({', '.join(warn)})" if warn else ""))
     home_page(posts)
     for slug, name in CATS.items():
