@@ -10,6 +10,7 @@ data/config.json + data/posts/*.json  ->  site/ (정적 HTML 전체)
   "slug": "moving-quote-how-to",
   "category": "moving",                # config.categories 의 slug
   "date": "2026-11-21",
+  "publish_at": "2026-11-21T13:00:00+09:00",   # 선택: 예약 공개 시각(+09:00 필수). 지나기 전엔 빌드 제외
   "desc": "메타 설명 120자 안팎(키워드 포함)",
   "url": "https://...",                # 링크 카드 주소(공식 사이트 또는 제휴 링크)
   "og_title": "...", "og_desc": "...", "og_host": "example.com",
@@ -226,6 +227,11 @@ def load_posts():
             raise SystemExit(f"{fp}: 카테고리 '{p['category']}' 가 config에 없습니다")
         if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", p["slug"]):
             raise SystemExit(f"{fp}: slug는 영문 소문자·숫자·하이픈만 씁니다")
+        # 예약 글: "publish_at": "2026-12-04T12:45:00+09:00" 이 지나기 전에는 빌드에서 뺀다.
+        # GitHub Actions(.github/workflows/scheduled-publish.yml)가 시각이 지나면 다시 빌드해 반영한다.
+        if p.get("publish_at") and datetime.fromisoformat(p["publish_at"]) > datetime.now(KST):
+            print(f"예약: {p['slug']} ({p['publish_at']} 공개, 이번 빌드에서 제외)")
+            continue
         posts.append(p)
     posts.sort(key=lambda p: (p["date"], p["slug"]), reverse=True)
     return posts
