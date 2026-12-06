@@ -83,7 +83,7 @@ def img_src(p, n):
 
 
 def read_min(p):
-    txt = " ".join(x.split(":", 1)[1] for x in p["body"] if x.startswith(("P:", "EM:")))
+    txt = " ".join(x.split(":", 1)[1] for x in p["body"] if x.startswith(("P:", "EM:", "X:")))
     return max(1, round(nospace_len(txt) / 500))
 
 
@@ -276,7 +276,7 @@ def render_body(p):
     for item in p["body"]:
         if item == "IMG1":
             out.append(figure(p, 1, "hero-img"))
-        elif item.startswith("P:") or item.startswith("EM:"):
+        elif item.startswith(("P:", "EM:", "X:")):
             em = item.startswith("EM:")
             t = item.split(":", 1)[1].strip()
             out.append(f'<p class="em">{inline(t)}</p>' if em else f"<p>{inline(t)}</p>")
@@ -482,7 +482,7 @@ def search_index(posts):
     for p in posts:
         heads, text = [], []
         for item in p["body"]:
-            if item.startswith(("P:", "EM:")):
+            if item.startswith(("P:", "EM:", "X:")):
                 text.append(plain(item.split(":", 1)[1]))
             elif item.startswith(("H2:", "H3:")):
                 heads.append(item[3:].strip())
@@ -666,8 +666,12 @@ def main():
         if s["faq"] < 5: warn.append(f"FAQ {s['faq']}개(5개 이상 권장)")
         if s["links"] < 1: warn.append("본문 내부 링크 없음")
         if not p.get("checked"): warn.append("확인 날짜(checked) 없음")
+        exp_n = sum(nospace_len(x[2:]) for x in p["body"] if x.startswith("X:"))
+        exp_r = exp_n / max(1, s["total"])
+        if exp_r < 0.4:
+            ok = False; warn.append(f"경험 {exp_r:.0%}(40% 이상)")
         fails += (not ok)
-        print(f"{p['slug']} total {s['total']} intro {s['intro']} title {n_title} qh2 {qh2} imgs {len(used_images(p))} faq {s['faq']} inlinks {s['links']}"
+        print(f"{p['slug']} total {s['total']} intro {s['intro']} title {n_title} qh2 {qh2} imgs {len(used_images(p))} faq {s['faq']} inlinks {s['links']} exp {exp_r:.0%}"
               + ("" if ok else "  FAIL") + (f"  이미지 없음 {missing}" if missing else "") + (f"  ({', '.join(warn)})" if warn else ""))
     home_page(posts)
     for slug, name in CATS.items():
