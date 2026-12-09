@@ -2,7 +2,7 @@
   "kw": "우편물 주소 이전",
   "title": "우편물 주소 이전 신청과 요금",
   "slug": "mail-forwarding-after-move",
-  "category": "moving",
+  "category": "settle",
   "date": "2026-11-28",
   "desc": "이사 후 예전 주소로 오는 우편물을 새집으로 받는 우편물 주소 이전 서비스를 정리했습니다. 전입신고 때 신청하는 법, 인터넷우체국 결제 기한, 동일·타권역 요금, 3개월 뒤 연장 방법까지 확인했습니다.",
   "url": "https://service.epost.go.kr/front.RetrieveAddressMoveInfo.postal",

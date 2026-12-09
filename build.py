@@ -39,14 +39,17 @@ SITE = os.path.join(ROOT, "site")
 KST = timezone(timedelta(hours=9))
 
 MIN_TOTAL, MIN_INTRO, MIN_KW = 1700, 500, 4
-RESERVED = {"images", "about", "contact", "privacy", "terms", "assets", "search", "admin"}
+RESERVED = {"images", "about", "contact", "privacy", "terms", "assets", "search", "admin", "checklist"}
 
 cfg = json.load(open(os.path.join(DATA, "config.json"), encoding="utf-8"))
 DOMAIN = cfg["domain"].rstrip("/")
 NAME = cfg["site_name"]
 OWNER = cfg.get("owner") or NAME
 CATS = {c["slug"]: c["name"] for c in cfg["categories"]}
-ICONS = {"moving": "📦", "cleaning": "🧽", "car": "🚗", "phone-it": "📱", "life-admin": "🏛️"}
+CAT = {c["slug"]: c for c in cfg["categories"]}           # 단계별 묶음 설정(h1, step, intro, order)
+STEP_NO = {c["slug"]: i + 1 for i, c in enumerate(cfg["categories"])}
+ICONS = {c["slug"]: c.get("icon", "") for c in cfg["categories"]}
+TAGLINE = cfg.get("tagline") or "생활 속 방법을 실제 화면과 함께 쉽게 정리합니다"
 esc = lambda s: html.escape(str(s or ""), quote=True)
 POSTS = []          # load_posts() 후 채움 (사이드바·티커에서 사용)
 ACTIVE = {}         # 글이 1개 이상 있는 카테고리만 (메뉴·사이드바·사이트맵에 노출)
@@ -59,6 +62,13 @@ def inline(s):
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", esc(s))
     # 사이트 안 다른 글 링크: [글자](/slug/)
     return re.sub(r"\[([^\]]+)\]\((/[a-z0-9\-/]*)\)", r'<a href="\2">\1</a>', t)
+
+
+def cluster(slug):
+    """한 단계(묶음)의 글을 config의 order 순서대로. order에 없는 새 글은 날짜순으로 뒤에 붙는다."""
+    pos = {x: i for i, x in enumerate(CAT[slug].get("order", []))}
+    items = [p for p in POSTS if p["category"] == slug]
+    return sorted(items, key=lambda p: (pos.get(p["slug"], 10 ** 6), p["date"], p["slug"]))
 
 
 def nospace_len(s):
@@ -108,6 +118,7 @@ def head(title, desc, canonical, og_image=None, og_type="website", jsonld=None, 
                'crossorigin="anonymous"></script>')
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     nav = "".join(f'<a href="/{s}/"{" class=on" if s == active else ""}>{esc(n)}</a>' for s, n in ACTIVE.items())
+    nav += f'<a class="nav-tool{" on" if active == "checklist" else ""}" href="/checklist/">이사 체크리스트</a>'
     ticker = "".join(f'<a href="/{p["slug"]}/"><b>{kdate(p["date"])}</b> {esc(p["title"])}</a>' for p in POSTS[:8])
     ticker_html = (f'<div class="ticker"><div class="wrap ticker-in"><span class="ticker-tag"><i></i>최신 글</span>'
                    f'<div class="ticker-track"><div class="ticker-move">{ticker}{ticker}</div></div></div></div>') if POSTS else ""
@@ -140,7 +151,7 @@ def head(title, desc, canonical, og_image=None, og_type="website", jsonld=None, 
 <body>
 <div class="topbar"><div class="wrap topbar-in">
 <span class="today" id="today"></span>
-<span class="topmsg">✨ 생활 속 방법을 실제 화면과 함께 쉽게 정리합니다</span>
+<span class="topmsg">✨ {esc(TAGLINE)}</span>
 </div></div>
 <header class="header"><div class="wrap header-in">
 <a class="logo" href="/"><span class="logo-mark">생</span>{esc(NAME)}</a>
@@ -168,7 +179,7 @@ def foot():
 <footer class="footer"><div class="wrap footer-grid">
 <div><a class="logo" href="/"><span class="logo-mark">생</span>{esc(NAME)}</a>
 <p>{esc(cfg['description'])}</p></div>
-<div><h4>카테고리</h4><ul>{cats}</ul></div>
+<div><h4>이사 단계별 안내</h4><ul>{cats}<li><a href="/checklist/">🗓️ 이사 날짜 체크리스트</a></li></ul></div>
 <div><h4>사이트 안내</h4><ul><li><a href="/about/">소개</a></li><li><a href="/contact/">문의</a></li><li><a href="/privacy/">개인정보처리방침</a></li><li><a href="/terms/">이용약관</a></li><li><a href="/rss.xml">RSS</a></li></ul></div>
 </div>
 <div class="wrap copy">© {year} {esc(NAME)}. 글의 내용은 공식 안내를 바탕으로 작성되며, 실제 내용은 각 기관·업체 사정에 따라 바뀔 수 있습니다.</div>
@@ -197,11 +208,11 @@ def sidebar(recent_list=True):
     recent = "".join(
         f'<li><a href="/{p["slug"]}/"><img src="{img_src(p,1)}" alt="{esc(p["kw"])}" loading="lazy">'
         f'<span><strong>{esc(p["title"])}</strong><small>{kdate(p["date"])}</small></span></a></li>' for p in POSTS[:5])
-    cats = "".join(f'<li><a href="/{s}/"><span>{ICONS.get(s,"")} {esc(n)}</span><em>{counts[s]}</em></a></li>' for s, n in ACTIVE.items())
+    cats = "".join(f'<li><a href="/{s}/"><span>{ICONS.get(s,"")} {STEP_NO[s]}단계 {esc(n)}</span><em>{counts[s]}</em></a></li>' for s, n in ACTIVE.items())
     return f"""<aside class="sidebar">
 <section class="widget author">
 <div class="author-top"><span class="avatar">생</span><div><strong>{esc(OWNER)}</strong><small>{esc(NAME)} 운영자</small></div></div>
-<p>안녕하세요, {esc(NAME)}를 운영하는 {esc(OWNER)}입니다. 일상생활에서 필요한 여러 정보를 직접 알아보고, 공식 안내와 실제 화면으로 차근차근 정리해 전해 드립니다.</p>
+<p>안녕하세요, {esc(NAME)}를 운영하는 {esc(OWNER)}입니다. 전월세로 살며 이사할 때 겪는 일을 공식 자료로 확인하고, 직접 겪은 경험과 함께 순서대로 정리합니다.</p>
 <a class="more-link" href="/about/">운영자 소개 보기 →</a>
 <ul class="promise"><li><span>✔</span>공식 사이트에서 직접 확인한 내용</li><li><span>✔</span>단계별 실제 화면 캡처</li><li><span>✔</span>바뀐 정보는 빠르게 수정</li></ul>
 <a class="btn" href="/contact/">문의하기</a>
@@ -210,7 +221,7 @@ def sidebar(recent_list=True):
 <form class="side-search ac" action="/search/" method="get" role="search"><input name="q" type="search" placeholder="찾는 방법을 입력하세요" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
 </section>
 {f'<section class="widget"><h3>{SPARK}최근 글</h3><ul class="recent">{recent}</ul></section>' if recent and recent_list else ''}
-{f'<section class="widget"><h3>{SPARK}카테고리</h3><ul class="cat-list">{cats}</ul></section>' if cats else ''}
+{f'<section class="widget"><h3>{SPARK}이사 단계별 안내</h3><ul class="cat-list">{cats}</ul><a class="more-link" href="/checklist/">이사 날짜 체크리스트 →</a></section>' if cats else ''}
 {ad_slot(" side-ad")}
 </aside>"""
 
@@ -247,6 +258,16 @@ def figure(p, n, cls=""):
     alt = cap or p["kw"]
     return (f'<figure class="{cls}"><img src="{img_src(p, n)}" alt="{esc(alt)}" loading="lazy" decoding="async">'
             + (f"<figcaption>{esc(cap)}</figcaption>" if cap else "") + "</figure>")
+
+
+def offer_box(p):
+    """단계별 제휴 안내 상자. data/config.json 의 offers[단계 slug] = {title, desc, url, label} 가 있을 때만 나온다.
+    애드센스 승인 전에는 offers 를 비워 두므로 아무것도 나오지 않는다."""
+    o = (cfg.get("offers") or {}).get(p["category"])
+    if not o or not o.get("url"):
+        return ""
+    return (f'<aside class="offer"><div><strong>{esc(o.get("title",""))}</strong><p>{esc(o.get("desc",""))}</p></div>'
+            f'<a class="btn" href="{esc(o["url"])}" rel="sponsored noopener" target="_blank">{esc(o.get("label") or "알아보기")}</a></aside>')
 
 
 def link_card(p):
@@ -327,24 +348,6 @@ def card(p):
 </article>"""
 
 
-def hero(posts):
-    if not posts:
-        return f"""<section class="hero hero-empty"><div>
-<span class="badge light">{esc(NAME)}</span>
-<h1>생활 속 방법,<br>화면 보면서 쉽게 따라 하세요</h1>
-<p>{esc(cfg['description'])}</p></div></section>"""
-    main, side = posts[0], posts[1:4]
-    sides = "".join(f"""<a class="hero-side" href="/{p['slug']}/"><img src="{img_src(p,1)}" alt="{esc(p['kw'])}">
-<span><small>{esc(CATS[p['category']])}</small><strong>{esc(p['title'])}</strong></span></a>""" for p in side)
-    return f"""<section class="hero{' hero-solo' if not side else ''}">
-<a class="hero-main" href="/{main['slug']}/">
-<img src="{img_src(main,1)}" alt="{esc(main['kw'])}">
-<div class="hero-over"><span class="badge light">{ICONS.get(main['category'],'')} {esc(CATS[main['category']])}</span>
-<h2>{esc(main['title'])}</h2><p>{esc(main['desc'])}</p><div class="meta light">{meta_line(main)}</div></div></a>
-{f'<div class="hero-list">{sides}</div>' if side else ''}
-</section>"""
-
-
 def cat_chips(active=""):
     chips = f'<a href="/"{" class=on" if not active else ""}>전체</a>' + "".join(
         f'<a href="/{s}/"{" class=on" if s == active else ""}>{ICONS.get(s,"")} {esc(n)}</a>' for s, n in ACTIVE.items())
@@ -355,7 +358,11 @@ def cat_chips(active=""):
 def post_page(p, posts):
     body, stats = render_body(p)
     url = f"{DOMAIN}/{p['slug']}/"
-    related = [q for q in posts if q["category"] == p["category"] and q["slug"] != p["slug"]][:3]
+    sib = cluster(p["category"]); i = sib.index(p); n_sib = len(sib)
+    prev_p = sib[i - 1] if i > 0 else None
+    next_p = sib[i + 1] if i < n_sib - 1 else None
+    # 관련 글: 최신 3개 고정이 아니라 같은 단계에서 이 글 다음 순서 3개(끝이면 처음으로 돌아감) → 내부 링크가 고르게 퍼진다
+    related = [sib[(i + k) % n_sib] for k in range(1, min(4, n_sib))]
     ld = {"@context": "https://schema.org", "@type": "Article", "headline": p["title"],
           "description": p["desc"], "datePublished": p["date"], "dateModified": p.get("updated", p["date"]),
           "image": [DOMAIN + img_src(p, 1)], "mainEntityOfPage": url,
@@ -378,10 +385,15 @@ def post_page(p, posts):
         {"@type": "ListItem", "position": 1, "name": "홈", "item": DOMAIN + "/"},
         {"@type": "ListItem", "position": 2, "name": CATS[p["category"]], "item": f"{DOMAIN}/{p['category']}/"},
         {"@type": "ListItem", "position": 3, "name": p["title"], "item": url}]}
-    notice = f'<p class="aff-notice">ⓘ {esc(cfg["affiliate_notice"])}</p>' if p.get("aff") else ""
+    offer = offer_box(p)
+    notice = f'<p class="aff-notice">ⓘ {esc(cfg["affiliate_notice"])}</p>' if (p.get("aff") or offer) else ""
+    step_nav = '<nav class="stepnav">' + (
+        f'<a class="sn-prev" href="/{prev_p["slug"]}/"><small>← 이전 글</small><strong>{esc(prev_p["title"])}</strong></a>' if prev_p else '<span></span>') + (
+        f'<a class="sn-next" href="/{next_p["slug"]}/"><small>다음 글 →</small><strong>{esc(next_p["title"])}</strong></a>' if next_p else
+        f'<a class="sn-next" href="/{p["category"]}/"><small>이 단계 끝 →</small><strong>{esc(CATS[p["category"]])} 전체 보기</strong></a>') + '</nav>'
     rel_html = ""
     if related:
-        rel_html = '<section class="related"><h3>' + SPARK + '함께 보면 좋은 글</h3><div class="rel-grid">' + "".join(
+        rel_html = '<section class="related"><h3>' + SPARK + '이 단계에서 이어서 볼 글</h3><div class="rel-grid">' + "".join(
             f'<a href="/{q["slug"]}/"><img src="{img_src(q,1)}" alt="{esc(q["kw"])}" loading="lazy"><strong>{esc(q["title"])}</strong></a>'
             for q in related) + "</div></section>"
     html_ = head(p["title"], p["desc"], url, DOMAIN + img_src(p, 1), "article", lds + [crumb], p["category"]) + f"""
@@ -389,16 +401,18 @@ def post_page(p, posts):
 <div class="content">
 <article class="post box">
 <nav class="crumb"><a href="/">홈</a><span>›</span><a href="/{p['category']}/">{esc(CATS[p['category']])}</a></nav>
-{badge(p)}
+<a class="badge" href="/{p['category']}/">{ICONS.get(p['category'],'')} {STEP_NO[p['category']]}단계 · {esc(CATS[p['category']])} <em>{i + 1}/{n_sib}</em></a>
 <h1>{esc(p['title'])}</h1>
 <div class="meta post-meta"><a class="by" href="/about/"><span class="avatar sm">생</span>{esc(OWNER)}</a><span class="m-dot"></span>{meta_line(p)}</div>
 {notice}
 <div class="post-body">
 {body}
 </div>
+{offer}
 {checked}
 {faq_html}
 </article>
+{step_nav}
 {rel_html}
 </div>
 {sidebar()}
@@ -410,21 +424,69 @@ def post_page(p, posts):
     return stats
 
 
+def mini(p, n=None):
+    num = f'<b class="mini-n">{n}</b>' if n else ""
+    return (f'<a class="mini" href="/{p["slug"]}/">{num}<img src="{img_src(p, 1)}" alt="" loading="lazy" width="56" height="56">'
+            f'<span><strong>{esc(p["title"])}</strong><small>{esc(p["desc"])}</small></span></a>')
+
+
+def steps_strip(active=""):
+    """다섯 단계를 한 줄로 보여 주는 길잡이. 홈과 단계 페이지에서 같이 쓴다."""
+    out = []
+    for s, n in ACTIVE.items():
+        c = CAT[s]
+        out.append(f'<a class="step{" on" if s == active else ""}" href="/{s}/"><i>{STEP_NO[s]}</i>'
+                   f'<span class="step-ic">{c.get("icon","")}</span><strong>{esc(n)}</strong>'
+                   f'<small>{esc(c.get("step",""))}</small><em>글 {len(cluster(s))}개</em></a>')
+    return f'<nav class="steps" aria-label="이사 단계">{"".join(out)}</nav>'
+
+
 def home_page(posts):
-    latest = posts[:20]
-    cards = "".join(card(p) for p in latest) or '<p class="empty box">곧 첫 글이 올라옵니다. 조금만 기다려 주세요!</p>'
+    by_slug = {p["slug"]: p for p in posts}
     pop = "".join(f'<a href="/search/?q={quote(k)}">{esc(k)}</a>' for k in popular_words(posts)[:8])
-    write("index.html", head(NAME, cfg["description"], f"{DOMAIN}/") + f"""
-<section class="home-search box"><h1>{SPARK}어떤 방법을 찾고 계신가요?</h1>
-<p>글 {len(posts)}개 안에서 제목·본문·자주 묻는 질문까지 한 번에 찾아 드립니다.</p>
-<form class="side-search big ac" action="/search/" method="get" role="search"><input name="q" type="search" placeholder="예: 전입신고, 확정일자, 입주청소" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
+
+    sit = ""
+    for sc in cfg.get("situations", []):
+        lis = ""
+        for href, label in sc["links"]:
+            slug = href.strip("/")
+            if not label and slug not in by_slug:
+                continue                      # 글이 지워졌으면 링크도 뺀다
+            lis += f'<li><a href="{href}">{esc(label or by_slug[slug]["title"])}</a></li>'
+        sit += f'<section class="sit box"><h3>{esc(sc["title"])}</h3><p>{esc(sc["desc"])}</p><ol>{lis}</ol></section>'
+
+    stages = ""
+    for s, n in ACTIVE.items():
+        c = CAT[s]; items = cluster(s)
+        stages += (f'<section class="stage box" id="s-{s}"><header><span class="stage-no">{STEP_NO[s]}단계</span>'
+                   f'<h2><a href="/{s}/">{c.get("icon","")} {esc(c.get("h1") or n)}</a></h2>'
+                   f'<p>{esc(c.get("step",""))} · 글 {len(items)}개</p><a class="stage-all" href="/{s}/">순서대로 보기 →</a></header>'
+                   f'<div class="minis">{"".join(mini(p, i + 1) for i, p in enumerate(items))}</div></section>')
+
+    recent = sorted(posts, key=lambda p: (p.get("updated", p["date"]), p["slug"]), reverse=True)[:6]
+    ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": DOMAIN + "/",
+           "description": cfg["description"],
+           "potentialAction": {"@type": "SearchAction", "target": DOMAIN + "/search/?q={search_term_string}",
+                               "query-input": "required name=search_term_string"}}]
+    title = f"{NAME} | 전월세 계약부터 이사, 보증금 돌려받기까지"
+    write("index.html", head(title, cfg["description"], f"{DOMAIN}/", jsonld=ld) + f"""
+<section class="hm box">
+<span class="hm-eyebrow">전월세 세입자를 위한 이사 노트</span>
+<h1>계약서 쓰기 전부터<br>보증금 돌려받는 날까지</h1>
+<p>이사하며 겪는 일을 다섯 단계로 나눠, 공식 자료로 확인한 기한·비용과 직접 겪은 경험을 순서대로 정리했습니다.</p>
+<form class="side-search big ac" action="/search/" method="get" role="search"><input name="q" type="search" placeholder="예: 전입신고, 확정일자, 보증금 내용증명" aria-label="검색어"><button type="submit" aria-label="검색">{ICON_SEARCH}</button></form>
 <div class="pop-chips" id="popChips">{('<span>많이 찾는 검색어</span>' + pop) if pop else ''}</div>
 </section>
-{hero(posts) if len(posts) >= 10 else ''}
+{steps_strip()}
+<div class="sec-head"><h2>{SPARK}지금 어떤 상황이세요?</h2></div>
+<div class="sits">{sit}</div>
+<a class="tool-banner box" href="/checklist/"><span class="tb-ic">🗓️</span><span><strong>이사 날짜 체크리스트</strong><small>이사 날짜를 넣으면 예약할 일과 신고 기한이 날짜로 바뀌어 나옵니다.</small></span><em>열기 →</em></a>
 <div class="layout">
 <div class="content">
-<div class="sec-head"><h2>{SPARK}최신 글</h2>{cat_chips()}</div>
-<div class="cards">{cards}</div>
+<div class="sec-head"><h2>{SPARK}단계별로 전부 보기</h2></div>
+{stages}
+<div class="sec-head recent-head"><h2>{SPARK}최근에 쓰거나 고친 글</h2></div>
+<div class="cards">{"".join(card(p) for p in recent)}</div>
 </div>
 {sidebar(recent_list=False)}
 </div>
@@ -432,21 +494,150 @@ def home_page(posts):
 
 
 def cat_page(slug, name, items):
-    url = f"{DOMAIN}/{slug}/"
-    desc = f"{name} 관련 방법을 공식 안내와 실제 화면으로 정리한 글 모음입니다."
-    cards = "".join(card(p) for p in items) or '<p class="empty box">이 카테고리의 첫 글을 준비하고 있습니다.</p>'
-    hd = head(f"{name} | {NAME}", desc, url, active=slug)
+    """단계(묶음) 허브 페이지: 소개 글 + 읽는 순서대로 번호를 붙인 글 목록."""
+    c = CAT[slug]; url = f"{DOMAIN}/{slug}/"
+    h1 = c.get("h1") or name
+    desc = c.get("meta") or f"{name} 관련 방법을 공식 안내와 실제 화면으로 정리한 글 모음입니다."
+    slugs = list(ACTIVE)
+    k = slugs.index(slug) if slug in slugs else -1
+    prev_s = slugs[k - 1] if k > 0 else None
+    next_s = slugs[k + 1] if 0 <= k < len(slugs) - 1 else None
+    rows = "".join(
+        f'<li><a class="hub-item" href="/{p["slug"]}/"><b>{i + 1}</b><img src="{img_src(p, 1)}" alt="" loading="lazy" width="84" height="84">'
+        f'<span><strong>{esc(p["title"])}</strong><small>{esc(p["desc"])}</small>'
+        f'<em>{kdate(p.get("checked") or p.get("updated") or p["date"])} 확인 · {read_min(p)}분 읽기</em></span></a></li>'
+        for i, p in enumerate(items)) or '<li class="empty box">이 단계의 첫 글을 준비하고 있습니다.</li>'
+    ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": h1, "description": desc, "url": url,
+           "mainEntity": {"@type": "ItemList", "itemListElement": [
+               {"@type": "ListItem", "position": i + 1, "name": p["title"], "url": f"{DOMAIN}/{p['slug']}/"} for i, p in enumerate(items)]}},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": "홈", "item": DOMAIN + "/"},
+              {"@type": "ListItem", "position": 2, "name": name, "item": url}]}]
+    hd = head(f"{h1} | {NAME}", desc, url, jsonld=ld, active=slug)
     if not items:
         hd = hd.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
+    pn = '<nav class="stepnav">' + (
+        f'<a class="sn-prev" href="/{prev_s}/"><small>← 이전 단계</small><strong>{STEP_NO[prev_s]}단계 {esc(CATS[prev_s])}</strong></a>' if prev_s else '<span></span>') + (
+        f'<a class="sn-next" href="/{next_s}/"><small>다음 단계 →</small><strong>{STEP_NO[next_s]}단계 {esc(CATS[next_s])}</strong></a>' if next_s else
+        '<a class="sn-next" href="/checklist/"><small>함께 쓰기 →</small><strong>이사 날짜 체크리스트</strong></a>') + '</nav>'
     write(f"{slug}/index.html", hd + f"""
-<section class="cat-hero box"><span class="cat-icon">{ICONS.get(slug,'')}</span><div><h1>{esc(name)}</h1><p>{esc(desc)} 지금까지 {len(items)}개의 글이 있습니다.</p></div></section>
+{steps_strip(slug)}
 <div class="layout">
 <div class="content">
-<div class="sec-head">{cat_chips(slug)}</div>
-<div class="cards">{cards}</div>
+<section class="cat-hero box"><span class="cat-icon">{c.get('icon','')}</span><div><span class="stage-no">{STEP_NO[slug]}단계 · {esc(c.get('step',''))}</span><h1>{esc(h1)}</h1><p>{esc(c.get('intro',''))}</p></div></section>
+<div class="sec-head"><h2>{SPARK}읽는 순서 ({len(items)}개)</h2></div>
+<ol class="hub-list">{rows}</ol>
+{pn}
 </div>
 {sidebar()}
 </div>
+""" + foot())
+
+
+# 이사 날짜 체크리스트: (묶음 제목, 이사일 기준 날짜 차이, [(할 일, 글 slug, 기한 일수 또는 None), ...])
+# 기한·조건은 각 글이 공식 출처로 확인한 내용만 옮겼다. 글을 고치면 여기 문구도 함께 고친다.
+CHECKLIST = [
+    ("이사 한 달 전", -30, [
+        ("허가받은 이사업체인지 확인하고 두세 곳에서 방문 견적 받기", "moving-company-how-to-choose", None),
+        ("견적서마다 사다리차·에어컨·추가요금 조건이 들어 있는지 같은 기준으로 비교하기", "packing-moving-quote-how-to-read", None),
+        ("짐이 적다면 용달 이사도 함께 알아보기", "yongdal-moving-how-to", None),
+        ("날짜를 고르는 중이라면 손없는날 확인하기", "son-eomneun-nal-check", None),
+    ]),
+    ("이사 날짜가 정해지면 바로", -21, [
+        ("에어컨 이전설치 예약하기", "aircon-relocation-cost", None),
+        ("통신사에 인터넷 이전 설치 신청하기(설치일은 이사 당일이나 다음 날)", "internet-move-install", None),
+        ("입주청소를 맡긴다면 추가요금이 붙는 경우와 금액을 문자나 계약서로 받아 두기", "move-in-cleaning-checklist", None),
+    ]),
+    ("이사 2주 전", -14, [
+        ("버릴 가구는 구청 대형폐기물 신고로 배출번호 받기", "bulky-waste-furniture-disposal", None),
+        ("버릴 가전은 폐가전 무상 방문수거 예약하기(빈집 수거는 안 됨)", "e-waste-free-pickup-how-to", None),
+    ]),
+    ("이사 일주일 전", -7, [
+        ("도시가스 전출·전입 방문 예약하기(서울도시가스 기준 당일 예약 불가)", "city-gas-move-in-out", None),
+        ("아파트 세입자라면 관리사무소에서 장기수선충당금 납부 확인서 받기", "long-term-repair-fund-refund", None),
+        ("나가는 집의 원상복구 범위 확인하기", "move-out-restoration-scope", None),
+    ]),
+    ("이사 당일", 0, [
+        ("계량기 숫자로 전기요금 이사정산 하기", "electricity-bill-move-settlement", None),
+        ("수도요금 정산하고 사용자 명의 바꾸기", "water-bill-name-change-move", None),
+        ("보증금 받는 자리에서 장기수선충당금도 함께 정산하기", "long-term-repair-fund-refund", None),
+        ("보증금을 못 받았다면 짐을 빼기 전에 임차권등기명령부터 확인하기", "lease-registration-order-how-to", None),
+    ]),
+    ("이사한 뒤", 1, [
+        ("전입신고 하기(새 집으로 옮긴 날부터 14일 이내)", "move-in-report-online", 14),
+        ("확정일자 받기(계약서만 있으면 잔금 전에도 가능)", "fixed-date-how-to", None),
+        ("대항력은 입주와 전입신고를 마친 다음 날 0시에 생긴다는 점 확인하기", "tenant-opposing-power-timing", None),
+        ("전입신고 때 우편물 주소 이전도 함께 신청하기", "mail-forwarding-after-move", None),
+        ("자동차 주소 변경을 따로 해야 하는 경우인지 확인하기", "car-address-change-after-move", None),
+        ("이삿짐이 깨졌다면 짐을 받은 날부터 30일 안에 업체에 알리기", "moving-company-how-to-choose", 30),
+        ("전세보증보험은 잔금일과 전입신고일 중 늦은 날부터 계약기간 절반이 지나기 전에 신청하기", "jeonse-deposit-guarantee-how-to", None),
+        ("전월세 신고는 계약서를 쓴 날부터 30일 안에 하기(이사일이 아니라 계약일 기준)", "lease-report-jeonse-wolse", None),
+    ]),
+]
+
+
+def checklist_page():
+    have = {p["slug"]: p for p in POSTS}
+    url = f"{DOMAIN}/checklist/"
+    groups, n = "", 0
+    for title, off, items in CHECKLIST:
+        lis = ""
+        for text, slug, due in items:
+            if slug not in have:
+                continue
+            n += 1
+            lis += (f'<li><label><input type="checkbox" data-k="{slug}-{n}"><span>{esc(text)}'
+                    + (f' <b class="ck-due" data-due="{due}"></b>' if due else "")
+                    + f'</span></label><a href="/{slug}/">{esc(have[slug]["title"])} →</a></li>')
+        if lis:
+            groups += (f'<section class="ck-group box" data-off="{off}"><header><h2>{esc(title)}</h2>'
+                       f'<span class="ck-date"></span></header><ul>{lis}</ul></section>')
+    desc = "이사 날짜를 넣으면 한 달 전 업체 견적부터 이사 후 전입신고 기한까지 할 일이 날짜로 나오는 이사 체크리스트입니다. 항목마다 방법을 정리한 글로 이어집니다."
+    ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "홈", "item": DOMAIN + "/"},
+        {"@type": "ListItem", "position": 2, "name": "이사 날짜 체크리스트", "item": url}]}]
+    write("checklist/index.html", head(f"이사 체크리스트, 날짜별 할 일 | {NAME}", desc, url, jsonld=ld, active="checklist") + f"""
+<div class="layout">
+<div class="content">
+<section class="ck-top box">
+<span class="stage-no">도구</span>
+<h1>이사 날짜 체크리스트</h1>
+<p>이사 날짜를 넣으면 아래 할 일 {n}가지가 실제 날짜로 바뀝니다. 한 달 전 업체 견적부터 이사한 뒤 전입신고 기한까지 순서대로 담았고, 항목마다 방법을 정리한 글로 이어집니다. 체크한 내용은 이 브라우저에만 저장됩니다.</p>
+<div class="ck-form"><label for="ckDate">이사 날짜</label><input id="ckDate" type="date"><button class="btn" id="ckPrint" type="button">인쇄하기</button><button class="ck-reset" id="ckReset" type="button">체크 지우기</button></div>
+<p class="ck-prog" id="ckProg"></p>
+</section>
+{groups}
+<div class="checked"><p>기한과 조건은 각 글에서 공식 출처로 확인한 내용을 옮긴 것입니다. 날짜 계산은 이사 당일을 1일째로 세어 하루 여유 있게 보여 드리며, 제도는 바뀔 수 있으니 신청 전에 연결된 글의 확인 날짜와 공식 안내를 함께 봐 주세요.</p></div>
+</div>
+{sidebar()}
+</div>
+<script>
+(function(){{
+var KEY='ck-v1',st={{}};try{{st=JSON.parse(localStorage.getItem(KEY)||'{{}}')}}catch(e){{}}
+function save(){{try{{localStorage.setItem(KEY,JSON.stringify(st))}}catch(e){{}}}}
+var W='일월화수목금토',inp=document.getElementById('ckDate'),boxes=[].slice.call(document.querySelectorAll('.ck-group input'));
+function fmt(d){{return (d.getMonth()+1)+'월 '+d.getDate()+'일('+W[d.getDay()]+')'}}
+function add(d,n){{var x=new Date(d.getTime());x.setDate(x.getDate()+n);return x}}
+function draw(){{
+  var v=inp.value,d=v?new Date(v+'T00:00:00'):null;
+  [].forEach.call(document.querySelectorAll('.ck-group'),function(g){{
+    var off=+g.dataset.off,el=g.querySelector('.ck-date');
+    el.textContent=!d?'':off<0?fmt(add(d,off))+'까지':off===0?fmt(d):fmt(add(d,1))+'부터';
+  }});
+  [].forEach.call(document.querySelectorAll('.ck-due'),function(b){{
+    b.textContent=d?fmt(add(d,+b.dataset.due-1))+'까지':'';
+  }});
+  var done=boxes.filter(function(b){{return b.checked}}).length;
+  document.getElementById('ckProg').textContent=done+' / '+boxes.length+' 완료';
+}}
+boxes.forEach(function(b){{b.checked=!!st[b.dataset.k];b.onchange=function(){{st[b.dataset.k]=b.checked?1:0;save();draw()}}}});
+if(st._d)inp.value=st._d;
+inp.onchange=function(){{st._d=inp.value;save();draw()}};
+document.getElementById('ckPrint').onclick=function(){{window.print()}};
+document.getElementById('ckReset').onclick=function(){{boxes.forEach(function(b){{b.checked=false;delete st[b.dataset.k]}});save();draw()}};
+draw();
+}})();
+</script>
 """ + foot())
 
 
@@ -530,9 +721,9 @@ def search_page():
 def static_pages():
     mail = esc(cfg["contact_email"]); n = esc(NAME)
     static_page("about", "소개", [
-        f"{n}은 일상에서 자주 검색하지만 막상 찾으면 설명이 흩어져 있는 생활 정보를 한곳에 모아 정리하는 사이트입니다. 지금은 이사와 입주 준비, 전입신고와 확정일자 같은 생활 행정을 중심으로, 처음 해 보는 분도 화면을 보면서 그대로 따라 할 수 있도록 순서대로 안내하고 있습니다.",
+        f"{n}는 전월세로 사는 세입자가 이사하면서 겪는 일을 한곳에 순서대로 정리하는 사이트입니다. 계약서를 쓰기 전에 확인할 서류, 이사 직후의 전입신고와 확정일자, 이사 준비와 공과금 정산, 계약이 끝날 때 보증금을 돌려받는 방법까지 다섯 단계로 나누어 안내합니다. 생활 전반을 넓게 다루기보다 이 한 가지 주제를 끝까지 다루는 것을 목표로 합니다.",
         "## 운영자 소개",
-        f"안녕하세요, {n}를 운영하는 {esc(OWNER)}입니다. 일상생활 속에서 한 번쯤 꼭 필요해지는 여러 가지 정보들을 직접 알아보고, 보기 쉽게 잘 정리해서 여러분께 전해 드리고 싶어 이 사이트를 운영하고 있습니다. 막상 하려고 하면 어디서부터 시작해야 할지 막막한 일들이 많은데, 그럴 때 이 글 하나만 보고 끝까지 따라 할 수 있도록 쓰는 것이 목표입니다.",
+        f"안녕하세요, {n}를 운영하는 {esc(OWNER)}입니다. 월세와 전세로 살며 이사를 겪었고, 그때마다 어디서부터 해야 할지 다시 찾아봐야 했던 일들을 정리해 두려고 이 사이트를 운영하고 있습니다. 이사를 앞두고 막막할 때 이 사이트의 순서만 따라가면 빠뜨리는 일이 없도록 쓰는 것이 목표입니다.",
         "## 글을 쓰는 원칙",
         "첫째, 모든 글은 해당 기관이나 업체의 공식 홈페이지와 공식 도움말을 직접 확인한 뒤 작성합니다. 다른 사람의 블로그 글을 옮기지 않으며, 기한·수수료·법 규정처럼 중요한 숫자는 공식 안내에 적힌 그대로 씁니다.",
         "둘째, 이용 화면을 단계별로 직접 캡처해 함께 싣습니다. 어느 메뉴를 눌러야 하는지, 어디서 자주 막히는지를 실제 화면을 따라가며 설명합니다.",
@@ -570,7 +761,7 @@ def static_pages():
     static_page("terms", "이용약관", [
         f"이 약관은 {n}(이하 '사이트')이 제공하는 정보와 서비스를 이용하는 데 필요한 기본 사항을 정합니다. 사이트를 이용하시면 이 약관에 동의한 것으로 봅니다.",
         "## 1. 제공하는 정보",
-        "사이트는 이사·입주, 생활 행정 등 일상에서 필요한 방법을 공식 안내와 실제 이용 화면을 바탕으로 정리해 제공합니다. 별도의 회원가입 없이 누구나 글을 볼 수 있습니다.",
+        "사이트는 전월세 계약과 이사, 보증금 반환에 필요한 방법을 공식 안내와 실제 이용 화면을 바탕으로 정리해 제공합니다. 별도의 회원가입 없이 누구나 글을 볼 수 있습니다.",
         "## 2. 정보의 정확성",
         "사이트는 글을 작성할 때 관련 기관과 업체의 공식 안내를 확인하지만, 제도와 서비스는 수시로 바뀔 수 있습니다. 중요한 결정이나 신청 전에는 반드시 해당 기관의 최신 안내를 함께 확인해 주세요. 사이트의 정보를 이용해 생긴 결과에 대해 사이트는 법적 책임을 지지 않습니다.",
         "## 3. 저작권",
@@ -592,7 +783,7 @@ def feeds(posts):
     last = posts[0]["date"] if posts else now
     urls = [(f"{DOMAIN}/", last)] + [(f"{DOMAIN}/{s}/", last) for s in ACTIVE] + \
            [(f"{DOMAIN}/{p['slug']}/", p.get("updated", p["date"])) for p in posts] + \
-           [(f"{DOMAIN}/{s}/", cfg.get("static_date", now)) for s in ("about", "contact", "privacy", "terms")]
+           [(f"{DOMAIN}/checklist/", cfg.get("checklist_date", now))] + [(f"{DOMAIN}/{s}/", cfg.get("static_date", now)) for s in ("about", "contact", "privacy", "terms")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + \
          "".join(f"<url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls) + "</urlset>\n"
     write("sitemap.xml", sm)
@@ -675,7 +866,8 @@ def main():
               + ("" if ok else "  FAIL") + (f"  이미지 없음 {missing}" if missing else "") + (f"  ({', '.join(warn)})" if warn else ""))
     home_page(posts)
     for slug, name in CATS.items():
-        cat_page(slug, name, [p for p in posts if p["category"] == slug])
+        cat_page(slug, name, cluster(slug))
+    checklist_page()
     static_pages()
     search_page()
     feeds(posts)

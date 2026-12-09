@@ -1,30 +1,101 @@
 {
   "site_name": "생활노트",
   "domain": "https://saenghwal-note.com",
-  "description": "이사·입주 준비부터 전입신고·확정일자 같은 생활 행정까지, 생활 속에서 자주 찾는 방법을 실제 화면과 함께 쉽게 정리하는 정보 사이트입니다.",
+  "description": "전월세 계약 전 확인부터 전입신고·확정일자, 이사 준비와 공과금 정산, 보증금 돌려받기까지. 세입자가 이사하며 겪는 일을 공식 자료와 직접 겪은 경험으로 순서대로 정리합니다.",
   "lang": "ko",
   "contact_email": "byj2081316@gmail.com",
   "owner": "생활지기",
   "categories": [
     {
+      "slug": "contract",
+      "name": "계약 전 확인",
+      "icon": "🔍",
+      "h1": "전월세 계약 전에 확인할 것",
+      "step": "집을 보고 계약서를 쓰기 전",
+      "meta": "전월세 계약서를 쓰기 전에 볼 등기부등본, 중개대상물 확인설명서, 전입세대확인서와 가계약금·중개수수료 기준을 확인하는 순서대로 정리했습니다.",
+      "intro": "전월세 계약은 도장을 찍고 나면 되돌리기 어렵습니다. 그래서 계약서를 쓰기 전에 등기부등본과 중개대상물 확인설명서로 집의 권리관계를 먼저 보고, 가계약금과 중개수수료처럼 돈이 오가는 기준을 알고 가야 합니다. 아래 글은 실제로 확인하게 되는 순서대로 놓았습니다.",
+      "order": [
+        "registry-copy-how-to-read",
+        "brokerage-property-disclosure-how-to-read",
+        "move-in-household-certificate",
+        "provisional-deposit-refund",
+        "monthly-rent-brokerage-fee-calc"
+      ]
+    },
+    {
+      "slug": "report",
+      "name": "신고·보증금 보호",
+      "icon": "🛡️",
+      "h1": "전입신고·확정일자로 보증금 지키기",
+      "step": "잔금을 치르고 이사한 직후",
+      "meta": "전입신고, 확정일자, 대항력 발생 시점, 전월세 신고, 전세보증보험 가입까지 이사 직후 기한 안에 해야 하는 신고를 순서대로 정리했습니다.",
+      "intro": "이사한 뒤 세입자의 보증금 순위를 정해 주는 것은 전입신고와 확정일자입니다. 대항력이 언제부터 생기는지, 전월세 신고와 전세보증보험은 언제까지 해야 하는지처럼 기한이 정해진 일만 모았습니다. 날짜를 놓치면 되돌릴 수 없는 것부터 앞에 두었습니다.",
+      "order": [
+        "move-in-report-online",
+        "fixed-date-how-to",
+        "tenant-opposing-power-timing",
+        "lease-report-jeonse-wolse",
+        "jeonse-deposit-guarantee-how-to",
+        "head-of-household-change-how-to"
+      ]
+    },
+    {
       "slug": "moving",
-      "name": "이사·입주"
+      "name": "이사 준비·업체",
+      "icon": "📦",
+      "h1": "이사 준비와 업체 고르기",
+      "step": "이사 날짜가 잡힌 뒤 한 달",
+      "meta": "이사 한 달 전 준비부터 이삿짐센터 견적 비교, 용달 이사, 입주청소, 에어컨·인터넷 이전, 가구·가전 버리기까지 준비 순서대로 정리했습니다.",
+      "intro": "이사 날짜가 잡히면 업체 견적부터 버릴 짐 정리까지 미리 예약해야 하는 일이 이어집니다. 견적서에서 무엇을 봐야 당일 추가요금을 피하는지, 에어컨과 인터넷 이전은 언제 신청하는지를 준비하는 순서대로 정리했습니다.",
+      "order": [
+        "moving-checklist-one-month",
+        "son-eomneun-nal-check",
+        "moving-company-how-to-choose",
+        "packing-moving-quote-how-to-read",
+        "yongdal-moving-how-to",
+        "move-in-cleaning-checklist",
+        "aircon-relocation-cost",
+        "internet-move-install",
+        "bulky-waste-furniture-disposal",
+        "e-waste-free-pickup-how-to",
+        "apartment-pre-inspection-period"
+      ]
     },
     {
-      "slug": "cleaning",
-      "name": "청소·살림"
+      "slug": "settle",
+      "name": "당일 정산·주소 변경",
+      "icon": "🧾",
+      "h1": "이사 당일 정산과 주소 변경",
+      "step": "이사 당일과 그 뒤 며칠",
+      "meta": "이사 당일 도시가스·전기·수도 요금 정산, 장기수선충당금과 선수관리비 돌려받기, 우편물·자동차 주소 변경을 한 번에 볼 수 있게 정리했습니다.",
+      "intro": "이사 당일에는 전기·수도·도시가스 요금을 그날 계량기 숫자로 정산하고, 관리비로 냈던 돈 가운데 돌려받을 것을 챙겨야 합니다. 이사 뒤에 따로 바꿔야 하는 주소와 바꾸지 않아도 되는 주소까지 함께 묶었습니다.",
+      "order": [
+        "city-gas-move-in-out",
+        "electricity-bill-move-settlement",
+        "water-bill-name-change-move",
+        "long-term-repair-fund-refund",
+        "apartment-maintenance-deposit-refund",
+        "mail-forwarding-after-move",
+        "car-address-change-after-move"
+      ]
     },
     {
-      "slug": "car",
-      "name": "자동차"
-    },
-    {
-      "slug": "phone-it",
-      "name": "스마트폰·IT"
-    },
-    {
-      "slug": "life-admin",
-      "name": "생활 행정"
+      "slug": "deposit",
+      "name": "보증금 돌려받기",
+      "icon": "💰",
+      "h1": "계약 종료와 보증금 돌려받기",
+      "step": "계약 만기가 다가올 때",
+      "meta": "계약갱신청구권과 묵시적 갱신, 원상복구 범위, 보증금 반환 내용증명, 임차권등기명령, 지급명령, 임대차 분쟁조정까지 단계별로 정리했습니다.",
+      "intro": "계약이 끝나갈 때는 더 살지 나갈지에 따라 해야 할 통보와 기한이 달라집니다. 집주인이 보증금을 제때 돌려주지 않을 때 세입자가 쓸 수 있는 내용증명, 임차권등기명령, 지급명령, 분쟁조정도 가벼운 것부터 차례로 정리했습니다.",
+      "order": [
+        "lease-renewal-right-how-to",
+        "implicit-renewal-move-out",
+        "move-out-restoration-scope",
+        "deposit-return-certified-mail",
+        "lease-registration-order-how-to",
+        "deposit-payment-order-how-to",
+        "lease-dispute-mediation-how-to"
+      ]
     }
   ],
   "AD": "",
@@ -131,5 +202,76 @@
       "이사 체크리스트",
       "이사 할 일"
     ]
-  ]
+  ],
+  "tagline": "전월세 계약부터 보증금 돌려받는 날까지, 순서대로 정리합니다",
+  "situations": [
+    {
+      "title": "이사 날짜가 잡혔어요",
+      "desc": "예약이 필요한 일부터 날짜순으로",
+      "links": [
+        [
+          "/checklist/",
+          "이사 날짜 체크리스트 열기"
+        ],
+        [
+          "/moving-checklist-one-month/",
+          ""
+        ],
+        [
+          "/packing-moving-quote-how-to-read/",
+          ""
+        ],
+        [
+          "/city-gas-move-in-out/",
+          ""
+        ]
+      ]
+    },
+    {
+      "title": "곧 전월세 계약을 해요",
+      "desc": "도장 찍기 전에 볼 서류와 신고",
+      "links": [
+        [
+          "/registry-copy-how-to-read/",
+          ""
+        ],
+        [
+          "/brokerage-property-disclosure-how-to-read/",
+          ""
+        ],
+        [
+          "/fixed-date-how-to/",
+          ""
+        ],
+        [
+          "/move-in-report-online/",
+          ""
+        ]
+      ]
+    },
+    {
+      "title": "보증금을 못 돌려받고 있어요",
+      "desc": "가벼운 방법부터 법원 절차까지",
+      "links": [
+        [
+          "/deposit-return-certified-mail/",
+          ""
+        ],
+        [
+          "/lease-registration-order-how-to/",
+          ""
+        ],
+        [
+          "/deposit-payment-order-how-to/",
+          ""
+        ],
+        [
+          "/lease-dispute-mediation-how-to/",
+          ""
+        ]
+      ]
+    }
+  ],
+  "offers": {},
+  "checklist_date": "2026-12-10"
 }

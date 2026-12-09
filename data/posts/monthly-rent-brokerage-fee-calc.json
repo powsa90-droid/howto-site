@@ -2,7 +2,7 @@
   "kw": "월세 중개수수료 계산",
   "title": "월세 중개수수료 계산 방법",
   "slug": "monthly-rent-brokerage-fee-calc",
-  "category": "moving",
+  "category": "contract",
   "date": "2026-12-03",
   "desc": "월세 중개수수료는 보증금+월세×100(5천만 원 미만이면 ×70)에 상한요율을 곱해 계산합니다. 보증금 1천만·월세 50만 원이면 24만 원. 서울시 요율표와 계산 예시 4가지를 정리했습니다.",
   "url": "https://land.seoul.go.kr/land/broker/brokerageCommission.do",
