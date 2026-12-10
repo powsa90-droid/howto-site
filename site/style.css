@@ -482,3 +482,26 @@ body.sx-open{overflow:hidden}
   .layout{display:block}.box{box-shadow:none}.ck-group{break-inside:avoid}
   .ck-group li>a{display:none}
 }
+
+/* ===== 본문 캡처 크게 보기 (2026-12-10) ===== */
+.post-body figure:not(.hero-img){margin:0 0 26px}
+.post-body figure:not(.hero-img) img{width:100%;max-width:100%;cursor:zoom-in;transition:box-shadow .2s}
+.post-body figure:not(.hero-img) img:hover,.post-body figure:not(.hero-img) img:focus-visible{box-shadow:0 0 0 3px var(--brand-soft),0 6px 18px rgba(0,0,0,.12);outline:none}
+.post-body figure:not(.hero-img){position:relative}
+.post-body figure:not(.hero-img)::after{content:"🔍 눌러서 크게 보기";position:absolute;right:10px;top:10px;font-size:12px;font-weight:700;color:#fff;background:rgba(20,20,30,.62);padding:4px 9px;border-radius:999px;pointer-events:none}
+.post-body figcaption{font-size:14px;margin-top:8px}
+.lb{position:fixed;inset:0;z-index:1000;background:rgba(8,8,14,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:52px 12px 14px}
+.lb[hidden]{display:none}
+.lb-s{max-width:100%;max-height:calc(100vh - 120px);overflow:auto;display:flex;align-items:center;justify-content:center;-webkit-overflow-scrolling:touch}
+.lb-s img{max-width:96vw;max-height:calc(100vh - 120px);width:auto;height:auto;border-radius:6px;background:#fff;cursor:zoom-in}
+.lb.zoom .lb-s{align-items:flex-start;justify-content:flex-start;width:100%;height:calc(100vh - 120px)}
+.lb.zoom .lb-s img{max-width:none;max-height:none;cursor:zoom-out}
+.lb-c{color:#eee;font-size:14px;text-align:center;margin:10px 0 0;max-width:900px}
+.lb-h{color:#aaa;font-size:12px;margin:4px 0 0}
+.lb button{position:absolute;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:50%;width:44px;height:44px;font-size:22px;line-height:44px;cursor:pointer}
+.lb button:hover{background:rgba(255,255,255,.28)}
+.lb-x{top:10px;right:12px}
+.lb-p{left:10px;top:50%;transform:translateY(-50%)}
+.lb-n{right:10px;top:50%;transform:translateY(-50%)}
+@media (max-width:640px){.lb-p,.lb-n{top:auto;bottom:14px;transform:none}.lb-h{margin-bottom:46px}}
+@media print{.lb{display:none!important}}

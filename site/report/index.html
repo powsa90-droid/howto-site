@@ -17,7 +17,7 @@
 <link rel="alternate" type="application/rss+xml" title="생활노트" href="https://saenghwal-note.com/rss.xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/style.css?v=202612101311">
+<link rel="stylesheet" href="/style.css?v=202612101658">
 <link rel="icon" href="/assets/favicon.png">
 <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "CollectionPage", "name": "전입신고·확정일자로 보증금 지키기", "description": "전입신고, 확정일자, 대항력 발생 시점, 전월세 신고, 전세보증보험 가입까지 이사 직후 기한 안에 해야 하는 신고를 순서대로 정리했습니다.", "url": "https://saenghwal-note.com/report/", "mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "전입신고 온라인으로 하는 방법", "url": "https://saenghwal-note.com/move-in-report-online/"}, {"@type": "ListItem", "position": 2, "name": "확정일자 받는 방법과 수수료", "url": "https://saenghwal-note.com/fixed-date-how-to/"}, {"@type": "ListItem", "position": 3, "name": "대항력 발생시점과 성립 요건", "url": "https://saenghwal-note.com/tenant-opposing-power-timing/"}, {"@type": "ListItem", "position": 4, "name": "전월세 신고 방법, 대상과 과태료", "url": "https://saenghwal-note.com/lease-report-jeonse-wolse/"}, {"@type": "ListItem", "position": 5, "name": "전세보증보험 가입 방법과 기한", "url": "https://saenghwal-note.com/jeonse-deposit-guarantee-how-to/"}, {"@type": "ListItem", "position": 6, "name": "세대주 변경 방법과 온라인 신청", "url": "https://saenghwal-note.com/head-of-household-change-how-to/"}]}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "홈", "item": "https://saenghwal-note.com/"}, {"@type": "ListItem", "position": 2, "name": "신고·보증금 보호", "item": "https://saenghwal-note.com/report/"}]}]</script>
@@ -89,4 +89,23 @@ try{var hit=JSON.stringify({p:location.pathname,r:document.referrer});if(!(navig
 })();
 </script>
 <script src="/assets/search.js?v=7a79bf61" defer></script>
+<div class="lb" id="lb" hidden><button class="lb-x" type="button" aria-label="닫기">✕</button><button class="lb-p" type="button" aria-label="이전 사진">‹</button><button class="lb-n" type="button" aria-label="다음 사진">›</button><div class="lb-s"><img alt=""></div><p class="lb-c"></p><p class="lb-h">사진을 누르면 원래 크기로 커집니다</p></div>
+<script>
+(function(){
+var imgs=[].slice.call(document.querySelectorAll('.post-body figure:not(.hero-img) img'));if(!imgs.length)return;
+var lb=document.getElementById('lb'),sc=lb.querySelector('.lb-s'),im=sc.querySelector('img'),cp=lb.querySelector('.lb-c'),i=0;
+function show(k){i=(k+imgs.length)%imgs.length;var s=imgs[i];im.src=s.currentSrc||s.src;im.alt=s.alt;cp.textContent=(i+1)+' / '+imgs.length+'  '+(s.alt||'');lb.classList.remove('zoom');sc.scrollTop=0;sc.scrollLeft=0;}
+function open(k){show(k);lb.hidden=false;document.documentElement.style.overflow='hidden';}
+function close(){lb.hidden=true;lb.classList.remove('zoom');document.documentElement.style.overflow='';}
+imgs.forEach(function(el,k){el.setAttribute('tabindex','0');el.setAttribute('role','button');el.addEventListener('click',function(){open(k)});el.addEventListener('keydown',function(e){if(e.key==='Enter'){open(k)}});});
+im.addEventListener('click',function(e){e.stopPropagation();lb.classList.toggle('zoom');});
+lb.querySelector('.lb-x').onclick=close;
+lb.querySelector('.lb-p').onclick=function(e){e.stopPropagation();show(i-1)};
+lb.querySelector('.lb-n').onclick=function(e){e.stopPropagation();show(i+1)};
+lb.addEventListener('click',function(e){if(e.target===lb||e.target===sc)close();});
+document.addEventListener('keydown',function(e){if(lb.hidden)return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')show(i-1);else if(e.key==='ArrowRight')show(i+1);});
+var x0=null;lb.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+lb.addEventListener('touchend',function(e){if(x0===null||lb.classList.contains('zoom'))return;var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)show(d<0?i+1:i-1);x0=null;});
+})();
+</script>
 </body></html>

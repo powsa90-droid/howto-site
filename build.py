@@ -172,6 +172,27 @@ def head(title, desc, canonical, og_image=None, og_type="website", jsonld=None, 
 """
 
 
+LIGHTBOX = """<div class="lb" id="lb" hidden><button class="lb-x" type="button" aria-label="닫기">✕</button><button class="lb-p" type="button" aria-label="이전 사진">‹</button><button class="lb-n" type="button" aria-label="다음 사진">›</button><div class="lb-s"><img alt=""></div><p class="lb-c"></p><p class="lb-h">사진을 누르면 원래 크기로 커집니다</p></div>
+<script>
+(function(){
+var imgs=[].slice.call(document.querySelectorAll('.post-body figure:not(.hero-img) img'));if(!imgs.length)return;
+var lb=document.getElementById('lb'),sc=lb.querySelector('.lb-s'),im=sc.querySelector('img'),cp=lb.querySelector('.lb-c'),i=0;
+function show(k){i=(k+imgs.length)%imgs.length;var s=imgs[i];im.src=s.currentSrc||s.src;im.alt=s.alt;cp.textContent=(i+1)+' / '+imgs.length+'  '+(s.alt||'');lb.classList.remove('zoom');sc.scrollTop=0;sc.scrollLeft=0;}
+function open(k){show(k);lb.hidden=false;document.documentElement.style.overflow='hidden';}
+function close(){lb.hidden=true;lb.classList.remove('zoom');document.documentElement.style.overflow='';}
+imgs.forEach(function(el,k){el.setAttribute('tabindex','0');el.setAttribute('role','button');el.addEventListener('click',function(){open(k)});el.addEventListener('keydown',function(e){if(e.key==='Enter'){open(k)}});});
+im.addEventListener('click',function(e){e.stopPropagation();lb.classList.toggle('zoom');});
+lb.querySelector('.lb-x').onclick=close;
+lb.querySelector('.lb-p').onclick=function(e){e.stopPropagation();show(i-1)};
+lb.querySelector('.lb-n').onclick=function(e){e.stopPropagation();show(i+1)};
+lb.addEventListener('click',function(e){if(e.target===lb||e.target===sc)close();});
+document.addEventListener('keydown',function(e){if(lb.hidden)return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')show(i-1);else if(e.key==='ArrowRight')show(i+1);});
+var x0=null;lb.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+lb.addEventListener('touchend',function(e){if(x0===null||lb.classList.contains('zoom'))return;var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)show(d<0?i+1:i-1);x0=null;});
+})();
+</script>"""
+
+
 def foot():
     year = datetime.now(KST).year
     cats = "".join(f'<li><a href="/{s}/">{ICONS.get(s,"")} {esc(n)}</a></li>' for s, n in ACTIVE.items()) or '<li>곧 첫 글이 올라옵니다</li>'
@@ -194,6 +215,7 @@ try{{var hit=JSON.stringify({{p:location.pathname,r:document.referrer}});if(!(na
 }})();
 </script>
 <script src="/assets/search.js?v={SEARCH_V}" defer></script>
+{LIGHTBOX}
 </body></html>
 """
 
@@ -310,10 +332,11 @@ def render_body(p):
             out.append(figure(p, int(item[4:])))
         elif item.startswith("G:"):
             nums = [int(x) for x in item[2:].split(",")]
-            out.append(f'<div class="grid g{len(nums)}">' + "".join(figure(p, n) for n in nums) + "</div>")
+            # 2장 묶음도 한 줄에 한 장씩 세로로 놓는다(캡처 글자가 작아지지 않게, 2026-12-10)
+            out.extend(figure(p, n) for n in nums)
         elif re.fullmatch(r"G[1-5]", item):
             g = int(item[1]); start = 2 + (g - 1) * 3
-            out.append('<div class="grid">' + "".join(figure(p, n) for n in range(start, start + 3)) + "</div>")
+            out.extend(figure(p, n) for n in range(start, start + 3))
         elif item == "H2" or item.startswith("H2:"):
             seen_h2 = True
             out.append(f'<h2 class="h2">{esc(item[3:].strip() if item.startswith("H2:") else p["title"])}</h2>')
