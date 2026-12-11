@@ -567,7 +567,6 @@ CHECKLIST = [
         ("날짜를 고르는 중이라면 손없는날 확인하기", "son-eomneun-nal-check", None),
     ]),
     ("이사 날짜가 정해지면 바로", -21, [
-        ("에어컨 이전설치 예약하기", "aircon-relocation-cost", None),
         ("통신사에 인터넷 이전 설치 신청하기(설치일은 이사 당일이나 다음 날)", "internet-move-install", None),
         ("입주청소를 맡긴다면 추가요금이 붙는 경우와 금액을 문자나 계약서로 받아 두기", "move-in-cleaning-checklist", None),
     ]),
