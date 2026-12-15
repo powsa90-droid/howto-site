@@ -15,6 +15,7 @@
       "meta": "전월세 계약서를 쓰기 전에 볼 등기부등본, 중개대상물 확인설명서, 전입세대확인서와 가계약금·중개수수료 기준을 확인하는 순서대로 정리했습니다.",
       "intro": "전월세 계약은 도장을 찍고 나면 되돌리기 어렵습니다. 그래서 계약서를 쓰기 전에 등기부등본과 중개대상물 확인설명서로 집의 권리관계를 먼저 보고, 가계약금과 중개수수료처럼 돈이 오가는 기준을 알고 가야 합니다. 아래 글은 실제로 확인하게 되는 순서대로 놓았습니다.",
       "order": [
+        "jeonse-ratio-how-to-check",
         "registry-copy-how-to-read",
         "brokerage-property-disclosure-how-to-read",
         "jeonse-special-terms-how-to",
