@@ -161,8 +161,9 @@ def build():
     revs = load()
     used = [c for c in CATS if sum(r["category"] == c for r in revs) >= 1]
     nav = "".join(f'<a href="/{c}/">{CATS[c]}</a>' for c in used)
-    for d in ("images",):
-        shutil.rmtree(os.path.join(ROOT, "site", d), ignore_errors=True)
+    for d in os.listdir(os.path.join(ROOT, "site")):  # 지난 빌드의 글·분류 폴더를 비운다
+        if d not in ("admin", "assets") and os.path.isdir(os.path.join(ROOT, "site", d)):
+            shutil.rmtree(os.path.join(ROOT, "site", d))
     for i, r in enumerate(revs):
         os.makedirs(os.path.join(ROOT, "site", "images", r["slug"]), exist_ok=True)
         for f in r["imgs"]:
