@@ -205,16 +205,17 @@ def build():
     home_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": f'{SITE["name"]} · {SITE["sub"]}', "url": SITE["domain"] + "/", "description": SITE["desc"], "inLanguage": "ko"}
     write("/", head(f'{SITE["name"]} | {SITE["tagline"]}', SITE["desc"], "/", f'<script type="application/ld+json">{json.dumps(home_ld, ensure_ascii=False)}</script>\n') + f"""
 <section class="hero">
-<p class="eyebrow">{SITE['sub']}</p>
-<h1>읽은 책을<br>한 권씩 적어 둡니다</h1>
-<p class="lead">표지와 목차, 기억에 남은 쪽을 사진으로 남기고, 책이 무슨 말을 하는지와 읽으며 든 생각을 함께 적습니다. 다 읽은 책만 올립니다.</p>
+<p class="eyebrow">한 권의 책, 한 번의 기록</p>
+<h1>읽은 책은 지나가도,<br>생각은 남도록.</h1>
+<p class="lead">한 권의 책을 다 읽고 나면, 이야기는 끝나도<br>마음에 남은 문장은 쉽게 사라지지 않습니다.</p>
+<p class="lead">책이 건넨 말과 그때의 생각을 조용히 적어둡니다.</p>
 <div class="spines" aria-hidden="true">{''.join(f'<i style="--c:{SPINES[k % 7]};--h:{h}px;--w:{w}px"></i>' for k, (h, w) in enumerate([(150, 30), (170, 22), (140, 36), (165, 26), (155, 20), (175, 34), (145, 24), (160, 30), (150, 22), (170, 28)]))}</div>
 </section>
 <section class="hsec"><h2>서가 <small>{len(revs)}권</small></h2>{shelf}</section>
 <section class="how"><h2>이 노트를 쓰는 방식</h2><div class="how-g">
-<div><h3>끝까지 읽은 책만</h3><p>훑어보거나 요약본만 본 책은 올리지 않습니다. 읽은 때를 글마다 적습니다.</p></div>
-<div><h3>사진은 세 가지</h3><p>표지, 목차, 그리고 기억에 남은 쪽 한두 장. 책을 고르는 분이 분위기를 볼 수 있게 직접 찍어 싣습니다.</p></div>
-<div><h3>내용과 생각을 나눠서</h3><p>책이 말하는 것과 제가 든 생각을 구분해 적습니다. 좋았던 점만이 아니라 아쉬운 점도 씁니다.</p></div>
+<div><h3><span class="no">01</span>마지막 장을 덮은 책만</h3><p>훑어본 책은 서가에 꽂지 않아요.<br>처음부터 끝까지 읽은 책만, 그날의 날짜와 함께 기록합니다.</p></div>
+<div><h3><span class="no">02</span>사진을 담다</h3><p>표지와 목차, 그리고 마음이 오래 머문 페이지.<br>책을 펼쳤을 때의 분위기까지 함께 전하고 싶어 직접 찍어 실어요.</p></div>
+<div><h3><span class="no">03</span>책의 목소리와 나의 마음</h3><p>저자가 전한 이야기와 읽으며 떠오른 생각을 나눠 적어요.<br>좋았던 순간만이 아니라, 고개를 갸웃하게 만든 부분까지 솔직하게 남깁니다.</p></div>
 </div></section>
 """ + FOOT, nav)
     from src import static

@@ -39,7 +39,7 @@ main.wrap{padding-top:30px;padding-bottom:70px}
 .empty{padding:46px 24px;text-align:center;background:var(--paper);border:1px dashed var(--line);border-radius:var(--r);color:var(--sub)}
 .how{margin-top:60px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:26px clamp(18px,4vw,36px) 14px}
 .how-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 30px}
-.how h3{font-size:1.08rem;margin:.4em 0 .2em;color:var(--green)}.how p{font-size:.95rem;margin-top:0}
+.how h3{font-size:1.08rem;margin:.4em 0 .2em;color:var(--green)}.how .no{display:block;font-family:"Noto Serif KR",serif;font-size:.85rem;color:var(--gold);letter-spacing:.1em;margin-bottom:2px}.hero .lead+.lead{margin-top:-.4em}.how p{font-size:.95rem;margin-top:0}
 .crumb{font-size:.88rem;color:var(--sub)}.crumb a{color:var(--sub)}
 .review{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);margin-top:14px;overflow:hidden}
 .rv-head{display:flex;flex-wrap:wrap;gap:28px 40px;padding:clamp(22px,4vw,44px);background:linear-gradient(#efe6d3,#f6f0e2);border-bottom:3px double var(--wood)}
