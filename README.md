@@ -1,12 +1,12 @@
-# 생활노트
+# 생활노트 · 책 읽는 노트 (saenghwal-note.com)
 
-- 글 원본: `data/posts/{slug}.json`, 이미지: `site/images/{slug}/01~16.jpg`
-- 빌드: `python3 build.py` → `site/` 전체 재생성
-- Cloudflare Pages: 빌드 명령 없음, 출력 폴더 `site`
+책 한 권을 읽고 남기는 독서 노트 사이트. `build.py`가 `reviews/`를 읽어 `site/`를 만들고 Cloudflare Pages가 배포한다.
 
-## 단계별 묶음 구조 (2026-12 개편)
-- `data/config.json`의 `categories` 5개가 이사 단계다: contract → report → moving → settle → deposit. 각 항목의 `order`가 단계 페이지와 홈에서 글이 놓이는 순서다.
-- 새 글은 글 JSON의 `category`에 단계 slug를 쓰고, 놓일 자리에 맞춰 `order`에 slug를 넣는다. `order`에 없으면 그 단계 맨 뒤에 붙는다.
-- 글 아래 '이전 글·다음 글'과 '이 단계에서 이어서 볼 글'은 `order` 순서로 자동 연결된다.
-- `situations`: 홈의 '지금 어떤 상황이세요?' 바로가기. `offers`: 단계별 제휴 안내 상자(`{"moving": {"title","desc","url","label"}}`), 비워 두면 나오지 않는다.
-- `/checklist/` 이사 날짜 체크리스트의 항목은 build.py의 `CHECKLIST`에 있다. 글의 기한·조건을 고치면 여기 문구도 함께 고친다.
+## 노트 한 편 올리기
+1. `reviews/<영문-소문자-하이픈>/` 폴더를 만든다. 폴더 이름이 글 주소가 된다.
+2. 그 안에 사진(`cover.jpg` 표지, `toc.jpg` 목차, `page1.jpg` 본문 등)과 `review.md`를 넣는다.
+3. `review.md`는 `reviews/example-note/review.md`를 복사해 고친다. `draft: true` 줄을 지워야 공개된다.
+4. `python3 build.py` 후 push.
+
+category: self(자기계발) economy(경제·경영) humanities(인문·교양) essay(에세이) novel(소설) science(과학·기술) family(육아·가정) etc
+빌드는 본문 1,500자 미만, 사진 3장 미만을 경고한다. `python3 build.py --drafts`는 초안까지 넣어 미리 본다(커밋 전에는 옵션 없이 다시 빌드).
