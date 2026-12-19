@@ -91,7 +91,6 @@ def load():
         assert re.fullmatch(r"[a-z0-9-]+", slug), f"{slug}: 폴더 이름은 영문 소문자·숫자·하이픈"
         assert os.path.exists(os.path.join(base, slug, meta["cover"])), f"{slug}: 표지 사진 없음"
         imgs = [meta["cover"]]
-        meta["face"] = "face.jpg" if os.path.exists(os.path.join(base, slug, "face.jpg")) else ""  # 서가용: 책만 잘라낸 표지
         meta["tags"] = [t for t in meta.get("tags", "").split() if re.fullmatch(r"#[^\s#<>\"&]+", t)]
         meta.update(slug=slug, html=md(body, slug, imgs), imgs=imgs)
         meta["chars"] = len(re.sub(r"\s|<[^>]+>", "", meta["html"]))
@@ -153,26 +152,21 @@ def write(path, text, nav=""):
     open(fp, "w", encoding="utf-8").write(text.replace("__NAV__", nav))
 
 
-def card(r, i):
-    return f"""<a class="book" href="/{r['slug']}/" style="--spine:{SPINES[i % len(SPINES)]}">
-<span class="book-cover"><img src="/images/{r['slug']}/{r['cover']}" alt="{esc(r['book'])} 표지" loading="lazy"></span>
-<span class="book-meta"><em>{CATS[r['category']]}</em><strong>{esc(r['title'])}</strong><span>{esc(r['book'])} · {esc(r['author'])}</span></span></a>"""
-
-
 COMMON_TAGS = {"#책리뷰", "#독서기록", "#책읽는노트"}
 
 
 def shelf_tags(r, n=4):
-    """서가에서 책 아래에 보일 태그: 책 제목·지은이·공통 태그를 빼고 앞에서 n개"""
+    """서가 카드에 보일 태그: 책 제목·지은이·공통 태그를 빼고 앞에서 n개"""
     own = {"#" + re.sub(r"\s", "", x).lower() for x in [r["book"]] + r["author"].split(",")}
     return [t for t in r["tags"] if t not in COMMON_TAGS and t.lower() not in own][:n]
 
 
-def face_card(r):
-    img = f'<img src="/images/{r["slug"]}/{r["face"]}" alt="{esc(r["book"])} 표지" loading="lazy">' if r["face"] else f'<img class="sq" src="/images/{r["slug"]}/{r["cover"]}" alt="{esc(r["book"])} 표지" loading="lazy">'
+def card(r, i):
     tags = shelf_tags(r)
-    return f"""<a class="fb" href="/{r['slug']}/"><span class="fb-stand">{img}</span>
-<span class="fb-cap"><strong>{esc(r['book'])}</strong><span class="fb-by">{esc(r['author'])}</span>{f'<span class="tags">{"".join(f"<span>{esc(t)}</span>" for t in tags)}</span>' if tags else ''}</span></a>"""
+    tags = f'<span class="tags">{"".join(f"<span>{esc(t)}</span>" for t in tags)}</span>' if tags else ""
+    return f"""<a class="book" href="/{r['slug']}/" style="--spine:{SPINES[i % len(SPINES)]}">
+<span class="book-cover"><img src="/images/{r['slug']}/{r['cover']}" alt="{esc(r['book'])} 표지" loading="lazy"></span>
+<span class="book-meta"><em>{CATS[r['category']]}</em><strong>{esc(r['title'])}</strong><span>{esc(r['book'])} · {esc(r['author'])}</span>{tags}</span></a>"""
 
 
 def build():
@@ -184,7 +178,7 @@ def build():
             shutil.rmtree(os.path.join(ROOT, "site", d))
     for i, r in enumerate(revs):
         os.makedirs(os.path.join(ROOT, "site", "images", r["slug"]), exist_ok=True)
-        for f in r["imgs"] + ([r["face"]] if r["face"] else []):
+        for f in r["imgs"]:
             shutil.copy(os.path.join(ROOT, "reviews", r["slug"], f), os.path.join(ROOT, "site", "images", r["slug"], f))
         same = [x for x in revs if x["category"] == r["category"] and x is not r][:3] or [x for x in revs if x is not r][:3]
         stars = ""
@@ -209,7 +203,7 @@ def build():
 </header>
 <div class="rv-body">
 {r['html']}
-{f'<p class="tags rv-tags">{"".join(f"<span>{esc(t)}</span>" for t in r["tags"])}</p>' if r["tags"] else ''}
+{f'<p class="tags rv-tags">{"".join(f"<span>{esc(t)}</span>" for t in r["tags"])}</span></p>'.replace("</span></p>", "</p>") if r["tags"] else ''}
 </div>
 </article>
 {f'<aside class="more"><h2>이어서 읽을 노트</h2><div class="shelf">{"".join(card(x, revs.index(x)) for x in same)}</div></aside>' if same else ''}
@@ -220,10 +214,7 @@ def build():
 <section class="hub"><p class="eyebrow">분류</p><h1>{CATS[c]}</h1><p class="lead">이 분야에서 읽고 적은 노트 {len(rs)}권입니다.</p>
 <div class="shelf">{''.join(card(r, revs.index(r)) for r in rs)}</div></section>
 """ + FOOT, nav)
-    front, older = revs[:8], revs[8:]  # 서가에는 최근 8권(한 줄 4권), 그 앞의 책은 아래 목록으로
-    blanks = "".join(f'<span class="fb fb-blank" aria-hidden="true"><span class="fb-stand">{"<em>다음 책을<br>읽는 중</em>" if k == 0 else ""}</span></span>' for k in range(-len(front) % 4))
-    old = f'<div class="older"><h3>먼저 꽂아 둔 책</h3><ul>{"".join(f"""<li><a href="/{r["slug"]}/">{esc(r["book"])}</a> <span>{esc(r["author"])}</span></li>""" for r in older)}</ul></div>' if older else ""
-    shelf = f'<div class="bay">{"".join(face_card(r) for r in front)}{blanks}</div>{old}' if revs else '<div class="empty"><p>첫 번째 노트를 쓰고 있습니다. 곧 서가에 꽂아 두겠습니다.</p></div>'
+    shelf = f'<div class="shelf">{"".join(card(r, i) for i, r in enumerate(revs))}</div>' if revs else '<div class="empty"><p>첫 번째 노트를 쓰고 있습니다. 곧 서가에 꽂아 두겠습니다.</p></div>'
     home_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": f'{SITE["name"]} · {SITE["sub"]}', "url": SITE["domain"] + "/", "description": SITE["desc"], "inLanguage": "ko"}
     write("/", head(f'{SITE["name"]} | {SITE["tagline"]}', SITE["desc"], "/", f'<script type="application/ld+json">{json.dumps(home_ld, ensure_ascii=False)}</script>\n') + f"""
 <section class="hero">
@@ -231,6 +222,7 @@ def build():
 <h1>읽은 책은 지나가도,<br>생각은 남도록.</h1>
 <p class="lead">한 권의 책을 다 읽고 나면, 이야기는 끝나도<br>마음에 남은 문장은 쉽게 사라지지 않습니다.</p>
 <p class="lead">책이 건넨 말과 그때의 생각을 조용히 적어둡니다.</p>
+<div class="spines" aria-hidden="true">{''.join(f'<i style="--c:{SPINES[k % 7]};--h:{h}px;--w:{w}px"></i>' for k, (h, w) in enumerate([(150, 30), (170, 22), (140, 36), (165, 26), (155, 20), (175, 34), (145, 24), (160, 30), (150, 22), (170, 28)]))}</div>
 </section>
 <section class="hsec"><h2>서가 <small>{len(revs)}권</small></h2>{shelf}</section>
 <section class="how"><h2>이 노트를 쓰는 방식</h2><div class="how-g">
