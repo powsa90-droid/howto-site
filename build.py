@@ -13,6 +13,9 @@ SITE = dict(
     desc="책 한 권을 읽고 표지와 목차, 기억에 남은 쪽을 사진으로 남기고, 책의 내용과 읽으며 든 생각을 적어 두는 독서 노트입니다.",
     email="byj2081316@gmail.com", adsense="ca-pub-8595603453269921",
     head_extra='<meta name="naver-site-verification" content="e56e47f73d80eacea5153eb70d714496d963c897" /><meta name="p:domain_verify" content="a77cabe2ac59b50ce2cbe1a590c44730"/>',
+    # 비어 있으면 아무것도 출력하지 않는다. 값은 공개되어도 되는 식별자다.
+    gsc_verify="",  # Search Console 메타 태그 content 값 (DNS 인증을 쓰면 비워 둔다)
+    ga_id="",       # GA4 측정 ID, 예: G-XXXXXXXXXX
 )
 CATS = {"self": "자기계발", "economy": "경제·경영", "humanities": "인문·교양", "essay": "에세이", "novel": "소설", "science": "과학·기술", "family": "육아·가정", "etc": "그 밖의 책"}
 SPINES = ["#7A2E2E", "#2F4A3A", "#2B3F5C", "#8A6A2F", "#5A3E5C", "#3D5A5C", "#6B4A32"]
@@ -99,6 +102,18 @@ def load():
     return revs
 
 
+def analytics_tags():
+    out = ""
+    if SITE["gsc_verify"]:
+        out += f'<meta name="google-site-verification" content="{esc(SITE["gsc_verify"])}">\n'
+    if SITE["ga_id"]:
+        gid = esc(SITE["ga_id"])
+        out += (f'<script async src="https://www.googletagmanager.com/gtag/js?id={gid}"></script>\n'
+                f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}"
+                f"gtag('js',new Date());gtag('config','{gid}');</script>\n")
+    return out
+
+
 def head(title, desc, path, extra="", og=None):
     url = SITE["domain"] + path
     return f"""<!doctype html>
@@ -123,7 +138,7 @@ def head(title, desc, path, extra="", og=None):
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={SITE['adsense']}" crossorigin="anonymous"></script>
 <meta name="google-adsense-account" content="{SITE['adsense']}">
 {SITE['head_extra']}
-{extra}</head>
+{analytics_tags()}{extra}</head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header class="top"><div class="wrap top-in">
