@@ -6,7 +6,7 @@ import os, re, subprocess, sys, time
 from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
-WAIT_MIN = int(os.environ.get("WAIT_MIN", "65"))
+WAIT_MIN = int(os.environ.get("WAIT_MIN", "345"))
 
 
 def git(*a, check=True):

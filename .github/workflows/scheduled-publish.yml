@@ -1,10 +1,11 @@
 # 예약 서평 공개: scheduled/<폴더> 브랜치의 원고를 publish_at 시각에 main 으로 옮겨 빌드·커밋한다.
 # Cloudflare Pages 가 그 커밋을 자동 배포한다. PC 가 꺼져 있어도 GitHub 서버에서 돈다.
-# GitHub 예약 실행은 30~50분씩 밀리기도 해서, 65분 안에 공개할 글이 있으면 그때까지 기다린다.
+# GitHub 예약 실행은 몇 시간씩 건너뛰기도 해서(12/23 실측 6~10시간 간격), 345분(5시간 45분) 안에 공개할 글이 있으면 그때까지 기다린다.
 name: Scheduled publish
 on:
   schedule:
     - cron: "4,19,34,49 * * * *"
+    - cron: "37 17,20,22 * * *"  # 02:37, 05:37, 07:37 KST: 아침 공개를 놓치지 않도록 한 번 더
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 358
     env:
       TZ: Asia/Seoul
       PYTHONDONTWRITEBYTECODE: "1"
